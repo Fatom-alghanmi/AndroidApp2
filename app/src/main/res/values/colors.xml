@@ -1,0 +1,7 @@
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="orange">#FFFF9800</color>
+    <color name="light_orange">#FFFFC107</color>
+    <color name="deep_orange">#FFFF5722</color>
+</resources>
