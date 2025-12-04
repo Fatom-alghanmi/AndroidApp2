@@ -2,12 +2,14 @@ package com.trios2025dej.androidapp2.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.trios2025dej.androidapp2.data.DrinkDataSource
+import com.trios2025dej.androidapp2.data.CartManager
+import com.trios2025dej.androidapp2.data.MenuDataSource
 import com.trios2025dej.androidapp2.databinding.ActivityDrinkDetailBinding
+import com.trios2025dej.androidapp2.model.MenuItem
 import com.trios2025dej.androidapp2.model.OrderItem
-import com.trios2025dej.androidapp2.model.Drink
 
 class DrinkDetailActivity : AppCompatActivity() {
 
@@ -20,67 +22,80 @@ class DrinkDetailActivity : AppCompatActivity() {
         binding = ActivityDrinkDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val drinkId = intent.getIntExtra("drinkId", -1)
-        val drink = DrinkDataSource.findById(drinkId) ?: run {
+        val itemId = intent.getIntExtra("itemId", -1)
+        val menuItem = MenuDataSource.findById(itemId) ?: run {
             finish()
             return
         }
 
-        binding.ivDrink.setImageResource(drink.imageResId)
-        binding.tvName.text = drink.name
-        binding.tvPrice.text = "$${String.format("%.2f", drink.price)}"
+        // Set UI
+        binding.ivDrink.setImageResource(menuItem.imageResId)
+        binding.tvName.text = menuItem.name
+        binding.tvQty.text = quantity.toString()
+
+        updatePrice(menuItem)
 
         // Quantity buttons
         binding.btnPlus.setOnClickListener {
             quantity++
             binding.tvQty.text = quantity.toString()
+            updatePrice(menuItem)
         }
 
         binding.btnMinus.setOnClickListener {
             if (quantity > 1) {
                 quantity--
                 binding.tvQty.text = quantity.toString()
+                updatePrice(menuItem)
             }
         }
 
-        // Size selection
-        binding.radioGroupSize.setOnCheckedChangeListener { _, checkedId ->
-            size = when (checkedId) {
-                binding.radioSmall.id -> "Small"
-                binding.radioLarge.id -> "Large"
-                else -> "Medium"
+        // Show size options only for drinks
+        if (menuItem.isDrink) {
+            binding.radioGroupSize.visibility = View.VISIBLE
+            binding.radioGroupSize.setOnCheckedChangeListener { _, checkedId ->
+                size = when (checkedId) {
+                    binding.radioSmall.id -> "Small"
+                    binding.radioLarge.id -> "Large"
+                    else -> "Medium"
+                }
+                updatePrice(menuItem)
             }
-
-            // Update price based on size
-            val newPrice = when (size) {
-                "Small" -> drink.price * 0.8    // 20% discount
-                "Medium" -> drink.price
-                "Large" -> drink.price * 1.2    // 20% increase
-                else -> drink.price
-            }
-            binding.tvPrice.text = "$${String.format("%.2f", newPrice)}"
+        } else {
+            binding.radioGroupSize.visibility = View.GONE
         }
 
-        // Add to order
+        // Add to cart
         binding.btnAddToOrder.setOnClickListener {
-            val price = when (size) {
-                "Small" -> drink.price * 0.8
-                "Medium" -> drink.price
-                "Large" -> drink.price * 1.2
-                else -> drink.price
-            }
+            val orderItem = OrderItem(menuItem, quantity, if (menuItem.isDrink) size else null)
 
-            val item = OrderItem(drink, quantity, size)
+            // Add to cart
+            CartManager.addItem(orderItem)
 
-            Toast.makeText(this, "${item.quantity} ${item.drink.name} ($size) added to cart", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "${orderItem.quantity} ${menuItem.name}${if (menuItem.isDrink) " ($size)" else ""} added to cart",
+                Toast.LENGTH_SHORT
+            ).show()
 
-            val intent = Intent(this, OrderSummaryActivity::class.java).apply {
-                putExtra("name", item.drink.name)
-                putExtra("qty", item.quantity)
-                putExtra("size", item.size)
-                putExtra("price", price * quantity)
-            }
-            startActivity(intent)
+            // Go back to main menu
+            finish()
         }
+
+    }
+
+    private fun updatePrice(item: MenuItem) {
+        val price = if (item.isDrink) {
+            val multiplier = when (size) {
+                "Small" -> 1.0
+                "Medium" -> 1.2
+                "Large" -> 1.5
+                else -> 1.0
+            }
+            item.price * multiplier * quantity
+        } else {
+            item.price * quantity
+        }
+        binding.tvPrice.text = "$${String.format("%.2f", price)}"
     }
 }

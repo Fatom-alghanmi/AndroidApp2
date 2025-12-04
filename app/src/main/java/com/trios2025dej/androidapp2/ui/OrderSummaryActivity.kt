@@ -1,7 +1,7 @@
 package com.trios2025dej.androidapp2.ui
 
-import android.widget.Toast
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.trios2025dej.androidapp2.databinding.ActivityOrderSummaryBinding
 
@@ -21,7 +21,14 @@ class OrderSummaryActivity : AppCompatActivity() {
 
         binding.summaryName.text = name
         binding.summaryQty.text = "Quantity: $qty"
-        binding.summarySize.text = "Size: $size"
+
+        if (size != null) {
+            binding.summarySize.text = "Size: $size"
+            binding.summarySize.visibility = android.view.View.VISIBLE
+        } else {
+            binding.summarySize.visibility = android.view.View.GONE
+        }
+
         binding.summaryPrice.text = "Total: $${String.format("%.2f", price)}"
 
         binding.btnBackToMenu.setOnClickListener {
